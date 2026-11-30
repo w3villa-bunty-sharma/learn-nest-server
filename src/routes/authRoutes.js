@@ -11,6 +11,8 @@ const {
   googleLogin,
   facebookLogin,
   exchangeFacebookCode,
+  forgotPassword,
+  resetPassword
 } = require("../controller/authController");
 
 const authMiddleware = require("../middleware/authMiddleware");
@@ -20,6 +22,8 @@ router.post("/signup", signup);
 router.get("/verify-email", verifyEmail);
 router.post("/resend-verification", resendVerificationEmail);
 router.post("/login", login);
+router.post("/forgot-password", forgotPassword);
+router.post("/reset-password/:token", resetPassword);
 
 // Existing JWT authentication
 router.get("/me", authMiddleware, getMe);

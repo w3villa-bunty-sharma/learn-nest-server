@@ -9,8 +9,9 @@ const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 const API_BASE_URL = (
   process.env.API_BASE_URL || `http://localhost:${process.env.PORT || 5000}`
 ).replace(/\/$/, "");
-const FRONTEND_URL = (process.env.CLIENT_URL || "http://localhost:3000")
-  .replace(/\/$/, "");
+const FRONTEND_URL = (
+  process.env.CLIENT_URL || "http://localhost:3000"
+).replace(/\/$/, "");
 const frontendPath = (path) => `${FRONTEND_URL}${path}`;
 
 // SIGNUP
@@ -103,7 +104,6 @@ const signup = async (req, res) => {
 
     sendingVerificationEmail = false;
 
-
     await client.query("COMMIT");
 
     return res.status(201).json({
@@ -114,20 +114,22 @@ const signup = async (req, res) => {
     console.error("Signup error:", error.message);
 
     if (client) {
-      await client.query("ROLLBACK").catch(() => { });
+      await client.query("ROLLBACK").catch(() => {});
     }
 
     if (error.code === "23505") {
       return res.status(409).json({
         success: false,
-        message: "An account with this email already exists. Please log in or request another verification email.",
+        message:
+          "An account with this email already exists. Please log in or request another verification email.",
       });
     }
 
     if (sendingVerificationEmail) {
       return res.status(503).json({
         success: false,
-        message: "We couldn't send the verification email. Please try again later.",
+        message:
+          "We couldn't send the verification email. Please try again later.",
       });
     }
 
@@ -279,6 +281,164 @@ const resendVerificationEmail = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Unable to resend verification email. Please try again.",
+    });
+  }
+};
+
+// FORGOT PASSWORD
+const forgotPassword = async (req, res) => {
+  try {
+    const { email } = req.body;
+
+    if (!email || typeof email !== "string") {
+      return res.status(400).json({
+        success: false,
+        message: "Please enter a valid email address",
+      });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const result = await pool.query(
+      `SELECT id, email
+       FROM users
+       WHERE email = $1
+       AND is_email_verified = TRUE
+       AND password_hash IS NOT NULL`,
+      [normalizedEmail],
+    );
+
+    const user = result.rows[0];
+
+    // Same response whether the account exists or not
+    if (!user) {
+      return res.status(200).json({
+        success: true,
+        message: "If an account exists, a password reset link has been sent.",
+      });
+    }
+
+
+    // Generate secure reset token
+    const resetToken = crypto.randomBytes(32).toString("hex");
+
+    // Store only token hash in database
+    const resetTokenHash = crypto
+      .createHash("sha256")
+      .update(resetToken)
+      .digest("hex");
+
+    // Token expires in 15 minutes
+    const resetTokenExpiry = new Date(Date.now() + 15 * 60 * 1000);
+
+    await pool.query(
+      `UPDATE users
+       SET password_reset_token_hash = $1,
+           password_reset_expires_at = $2
+       WHERE id = $3`,
+      [resetTokenHash, resetTokenExpiry, user.id],
+    );
+
+    // Create frontend reset link
+    const resetLink = frontendPath(`/reset-password?token=${resetToken}`);
+
+    await sendEmail({
+      to: user.email,
+      subject: "Reset Your LearnNest Password",
+      html: `
+        <h2>Password Reset Request</h2>
+        <p>We received a request to reset your LearnNest password.</p>
+        <a href="${resetLink}">Reset Password</a>
+        <p>This link will expire in 15 minutes.</p>
+        <p>If you did not request this, please ignore this email.</p>
+      `,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "If an account exists, a password reset link has been sent.",
+    });
+  } catch (error) {
+    console.error("Forgot password error:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to process your request. Please try again later.",
+    });
+  }
+};
+
+// RESET PASSWORD
+const resetPassword = async (req, res) => {
+  try {
+    const { token } = req.params;
+    const { password } = req.body;
+
+    console.log("Reset Password Body:", req.body);
+    console.log("Reset Password Params:", req.params);
+
+    // Validate token
+    if (!token || typeof token !== "string") {
+      return res.status(400).json({
+        success: false,
+        message: "Reset token is required",
+      });
+    }
+
+    // Validate new password
+    if (!password || typeof password !== "string") {
+      return res.status(400).json({
+        success: false,
+        message: "New password is required",
+      });
+    }
+
+    if (password.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must be at least 8 characters long",
+      });
+    }
+
+    // Hash the received reset token
+    const resetTokenHash = crypto
+      .createHash("sha256")
+      .update(token)
+      .digest("hex");
+
+    // Hash the new password
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    // Update password and consume token atomically
+    const result = await pool.query(
+      `UPDATE users
+       SET password_hash = $1,
+           password_reset_token_hash = NULL,
+           password_reset_expires_at = NULL
+       WHERE password_reset_token_hash = $2
+         AND password_reset_expires_at > NOW()
+       RETURNING id`,
+      [hashedPassword, resetTokenHash],
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid or expired password reset link",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message:
+        "Password reset successful. Please login with your new password.",
+    });
+  } catch (error) {
+    console.error("Reset password error:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to reset password. Please try again later.",
     });
   }
 };
@@ -523,7 +683,6 @@ const googleLogin = async (req, res) => {
 
 // FACEBOOK LOGIN / SIGNUP
 
-
 const facebookLogin = async (req, res) => {
   try {
     const profile = req.user;
@@ -537,17 +696,12 @@ const facebookLogin = async (req, res) => {
 
     const name =
       profile.displayName ||
-      [
-        profile.name?.givenName,
-        profile.name?.familyName,
-      ]
+      [profile.name?.givenName, profile.name?.familyName]
         .filter(Boolean)
         .join(" ");
 
     if (!email) {
-      return res.redirect(
-        frontendPath("/login?error=facebook_email")
-      );
+      return res.redirect(frontendPath("/login?error=facebook_email"));
     }
 
     // Check whether this Facebook account already exists
@@ -555,22 +709,19 @@ const facebookLogin = async (req, res) => {
       `SELECT id, name, email, role
        FROM users
        WHERE facebook_id = $1`,
-      [facebookId]
+      [facebookId],
     );
 
     let user = result.rows[0];
 
     if (!user) {
       // Check whether this email belongs to an existing account
-      result = await pool.query(
-        `SELECT id FROM users WHERE email = $1`,
-        [email]
-      );
+      result = await pool.query(`SELECT id FROM users WHERE email = $1`, [
+        email,
+      ]);
 
       if (result.rows.length > 0) {
-        return res.redirect(
-          frontendPath("/login?error=account_exists")
-        );
+        return res.redirect(frontendPath("/login?error=account_exists"));
       }
 
       // Create a new Facebook user
@@ -579,12 +730,7 @@ const facebookLogin = async (req, res) => {
          (name, email, password_hash, facebook_id, is_email_verified)
          VALUES ($1, $2, $3, $4, TRUE)
          RETURNING id, name, email, role`,
-        [
-          name || email.split("@")[0],
-          email,
-          null,
-          facebookId,
-        ]
+        [name || email.split("@")[0], email, null, facebookId],
       );
 
       user = result.rows[0];
@@ -611,7 +757,7 @@ const facebookLogin = async (req, res) => {
       `INSERT INTO oauth_authorization_codes
        (code_hash, browser_binding_hash, user_id, expires_at)
        VALUES ($1, $2, $3, NOW() + INTERVAL '2 minutes')`,
-      [codeHash, browserBindingHash, user.id]
+      [codeHash, browserBindingHash, user.id],
     );
 
     // Browser-binding cookie
@@ -631,12 +777,9 @@ const facebookLogin = async (req, res) => {
   } catch (error) {
     console.error("Facebook login error:", error);
 
-    return res.redirect(
-      frontendPath("/login?error=facebook")
-    );
+    return res.redirect(frontendPath("/login?error=facebook"));
   }
 };
-
 
 // Exchange one-time Facebook code for JWT
 const exchangeFacebookCode = async (req, res) => {
@@ -653,21 +796,14 @@ const exchangeFacebookCode = async (req, res) => {
       path: "/api/auth/facebook/exchange",
     });
 
-    if (
-      !code ||
-      typeof code !== "string" ||
-      !browserBinding
-    ) {
+    if (!code || typeof code !== "string" || !browserBinding) {
       return res.status(400).json({
         success: false,
         message: "Invalid or expired Facebook authorization.",
       });
     }
 
-    const codeHash = crypto
-      .createHash("sha256")
-      .update(code)
-      .digest("hex");
+    const codeHash = crypto.createHash("sha256").update(code).digest("hex");
 
     const browserBindingHash = crypto
       .createHash("sha256")
@@ -683,7 +819,7 @@ const exchangeFacebookCode = async (req, res) => {
          AND expires_at > NOW()
          AND consumed_at IS NULL
        RETURNING user_id`,
-      [codeHash, browserBindingHash]
+      [codeHash, browserBindingHash],
     );
 
     if (result.rows.length === 0) {
@@ -697,7 +833,7 @@ const exchangeFacebookCode = async (req, res) => {
       `SELECT id, name, email, role
        FROM users
        WHERE id = $1`,
-      [result.rows[0].user_id]
+      [result.rows[0].user_id],
     );
 
     const user = userResult.rows[0];
@@ -719,7 +855,7 @@ const exchangeFacebookCode = async (req, res) => {
       process.env.JWT_SECRET,
       {
         expiresIn: process.env.JWT_EXPIRES_IN || "1d",
-      }
+      },
     );
 
     return res.status(200).json({
@@ -752,4 +888,6 @@ module.exports = {
   getMe,
   resendVerificationEmail,
   googleLogin,
+  forgotPassword,
+  resetPassword,
 };
