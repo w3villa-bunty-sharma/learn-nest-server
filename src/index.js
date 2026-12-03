@@ -10,8 +10,7 @@ const cookieParser = require("cookie-parser");
 const { pool, connectDB } = require("./config/db");
 
 const authRoutes = require("./routes/authRoutes");
-const adminMiddleware = require("./middleware/adminMiddleware");
-const authMiddleware = require("./middleware/authMiddleware");
+const adminRoutes = require("./routes/adminRoutes");
 const profileRoutes = require("./routes/profileRoutes");
 const locationRoutes = require("./routes/locationRoutes");
 const courseRoutes = require("./routes/courseRoutes");
@@ -54,6 +53,7 @@ app.use(express.json());
 app.use(cookieParser());
 app.use(passport.initialize());
 app.use("/api/auth", authRoutes);
+app.use("/api/admin", adminRoutes);
 app.use("/api/profile", profileRoutes);
 app.use("/api/location", locationRoutes);
 app.use("/api/courses", courseRoutes);
@@ -68,18 +68,7 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-app.get(
-  "/api/admin/dashboard",
-  authMiddleware,
-  adminMiddleware,
-  (req, res) => {
-    res.json({
-      success: true,
-      message: "Welcome to Admin Dashboard",
-      user: req.user,
-    });
-  }
-);
+
 
 
 

@@ -318,7 +318,6 @@ const forgotPassword = async (req, res) => {
       });
     }
 
-
     // Generate secure reset token
     const resetToken = crypto.randomBytes(32).toString("hex");
 
@@ -503,6 +502,15 @@ const login = async (req, res) => {
       });
     }
 
+    // Check whether the student account is active
+    if (user.role === "student" && !user.is_active) {
+      return res.status(403).json({
+        success: false,
+        message:
+          "Your account has been deactivated. Please contact the administrator.",
+      });
+    }
+
     // Check whether the user's email is verified
     if (!user.is_email_verified) {
       return res.status(403).json({
@@ -629,6 +637,16 @@ const googleLogin = async (req, res) => {
 
       user = result.rows[0];
     }
+
+    // Block deactivated student accounts
+    if (user.role === "student" && !user.is_active) {
+      return res.status(403).json({
+        success: false,
+        message:
+          "Your account has been deactivated. Please contact the administrator.",
+      });
+    }
+
     if (!user.google_id) {
       await pool.query("UPDATE users SET google_id = $1 WHERE id = $2", [
         googleId,
@@ -706,7 +724,7 @@ const facebookLogin = async (req, res) => {
 
     // Check whether this Facebook account already exists
     let result = await pool.query(
-      `SELECT id, name, email, role
+      `SELECT id, name, email, role, is_active
        FROM users
        WHERE facebook_id = $1`,
       [facebookId],
@@ -729,11 +747,16 @@ const facebookLogin = async (req, res) => {
         `INSERT INTO users
          (name, email, password_hash, facebook_id, is_email_verified)
          VALUES ($1, $2, $3, $4, TRUE)
-         RETURNING id, name, email, role`,
+         RETURNING id, name, email, role, is_active`,
         [name || email.split("@")[0], email, null, facebookId],
       );
 
       user = result.rows[0];
+    }
+
+    // Block deactivated student accounts
+    if (user.role === "student" && !user.is_active) {
+      return res.redirect(frontendPath("/login?error=account_deactivated"));
     }
 
     // Generate a short-lived one-time authorization code
@@ -830,7 +853,7 @@ const exchangeFacebookCode = async (req, res) => {
     }
 
     const userResult = await pool.query(
-      `SELECT id, name, email, role
+      `SELECT id, name, email, role, is_active
        FROM users
        WHERE id = $1`,
       [result.rows[0].user_id],
@@ -842,6 +865,14 @@ const exchangeFacebookCode = async (req, res) => {
       return res.status(404).json({
         success: false,
         message: "User not found.",
+      });
+    }
+
+    if (user.role === "student" && !user.is_active) {
+      return res.status(403).json({
+        success: false,
+        message:
+          "Your account has been deactivated. Please contact the administrator.",
       });
     }
 

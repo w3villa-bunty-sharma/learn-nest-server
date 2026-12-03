@@ -1,9 +1,9 @@
-require("dotenv").config();
+  require("dotenv").config();
 
-const cloudinary = require("cloudinary").v2;
+  const cloudinary = require("cloudinary").v2;
 
-cloudinary.config({
-  secure: true,
-});
+  cloudinary.config({
+    secure: true,
+  });
 
-module.exports = cloudinary;
+  module.exports = cloudinary;
