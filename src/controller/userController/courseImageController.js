@@ -1,5 +1,5 @@
 
-const cloudinary = require("../config/cloudinary");
+const cloudinary = require("../../config/cloudinary");
 
 // Generate secure signature for course image upload
 const getCourseImageSignature = (req, res) => {

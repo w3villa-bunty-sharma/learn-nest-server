@@ -1,6 +1,6 @@
 const crypto = require("crypto");
 const Razorpay = require("razorpay");
-const { pool } = require("../config/db");
+const { pool } = require("../../config/db");
 
 const listMyEnrollments = async (req, res) => {
   try {

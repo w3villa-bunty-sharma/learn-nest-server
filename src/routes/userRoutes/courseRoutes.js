@@ -1,5 +1,5 @@
 const express = require("express");
-const {listCourses,getCourseBySlug} = require("../controller/courseController");
+const {listCourses,getCourseBySlug} = require("../../controller/userController/courseController");
 
 const router = express.Router();
 

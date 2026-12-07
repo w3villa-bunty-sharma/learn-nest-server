@@ -1,9 +1,10 @@
+
 require("dotenv").config();
 
 const { Pool } = require("pg");
 
 const databaseUrl =
-  process.env.DATABASE_URL || process.env.LOCAL_DATABASE_URL;
+  process.env.LOCAL_DATABASE_URL || process.env.DATABASE_URL;
 
 if (!databaseUrl) {
   console.error("Database URL is missing");
@@ -27,6 +28,5 @@ const connectDB = async () => {
     process.exit(1);
   }
 };
-
 
 module.exports = { pool, connectDB };
