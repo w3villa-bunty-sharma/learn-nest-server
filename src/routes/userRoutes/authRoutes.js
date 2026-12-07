@@ -13,10 +13,10 @@ const {
   exchangeFacebookCode,
   forgotPassword,
   resetPassword
-} = require("../controller/authController");
+} = require("../../controller/userController/authController");
 
-const authMiddleware = require("../middleware/authMiddleware");
-const passport = require("../config/passport");
+const authMiddleware = require("../../middleware/authMiddleware");
+const passport = require("../../config/passport");
 
 router.post("/signup", signup);
 router.get("/verify-email", verifyEmail);

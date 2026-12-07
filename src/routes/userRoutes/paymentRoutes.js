@@ -1,6 +1,6 @@
 const express = require("express");
-const authMiddleware = require("../middleware/authMiddleware");
-const { createCourseOrder, verifyCoursePayment, listMyEnrollments } = require("../controller/paymentController");
+const authMiddleware = require("../../middleware/authMiddleware");
+const { createCourseOrder, verifyCoursePayment, listMyEnrollments } = require("../../controller/userController/paymentController");
 
 const router = express.Router();
 

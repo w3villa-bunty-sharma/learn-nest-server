@@ -4,13 +4,13 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "node src/index.js",
-    "dev": "nodemon src/index.js",
-    "migrate:create": "node-pg-migrate create",
-    "migrate:up": "node-pg-migrate up",
-    "migrate:down": "node-pg-migrate down"
-  },
+  "test": "echo \"Error: no test specified\" && exit 1",
+  "start": "node src/index.js",
+  "dev": "nodemon src/index.js",
+  "migrate:create": "node-pg-migrate create",
+  "migrate:up": "node-pg-migrate up --database-url-var LOCAL_DATABASE_URL",
+  "migrate:down": "node-pg-migrate down --database-url-var LOCAL_DATABASE_URL"
+},
   "keywords": [],
   "author": "",
   "license": "ISC",

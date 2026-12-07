@@ -1,8 +1,8 @@
 const bcrypt = require("bcrypt");
-const { pool } = require("../config/db");
+const { pool } = require("../../config/db");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
-const sendEmail = require("../config/brevo");
+const sendEmail = require("../../config/brevo");
 const { OAuth2Client } = require("google-auth-library");
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);

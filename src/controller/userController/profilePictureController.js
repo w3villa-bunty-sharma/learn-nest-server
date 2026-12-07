@@ -1,5 +1,5 @@
-const cloudinary = require("../config/cloudinary");
-const {pool} = require("../config/db");
+const cloudinary = require("../../config/cloudinary");
+const {pool} = require("../../config/db");
 
 const getSignature = (req, res) => {
   try {
