@@ -2,7 +2,7 @@
 exports.up = (pgm) => {
   pgm.addColumn("test_attempts", {
     user_id: {
-      type: "integer",
+      type: "bigint",
       notNull: true,
       references: "users(id)",
       onDelete: "CASCADE",
